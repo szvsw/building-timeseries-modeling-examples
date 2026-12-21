@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
-    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@5237c4d71a5c47af324798c7108baae26cb23e4d",
+    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@25b7222c8671b2360c6d90cb8600c2916aebafa7",
     "pandas>=2.3,<3",
     "torch>=2.15,<2.16",
 ]

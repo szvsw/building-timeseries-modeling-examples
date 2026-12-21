@@ -6,17 +6,10 @@ sampler = Sampler.load("data/resstock.pt.gz")
 weather = Weather.from_epw("weather/chicago-2019.epw")
 model = Surrogate.load("models/feedforward.pt")
 
-population = sampler.condition(
-    {
-        "County": "IL, Cook County",
-        "Heating Fuel": "Natural Gas",
-        "Electric Vehicle Ownership": "No",
-        "Has PV": "No",
-    }
-)
+population = sampler.condition({"County": "IL, Cook County", "Heating Fuel": "Natural Gas"})
 
 homes = population.sample(4, seed=42)
-buildings = homes.prepare(weather, hvac_outages="ignore_undated")
+buildings = homes.prepare(weather)
 schedules = buildings.schedules(seed=43)
 year = model.predict(buildings, schedules, weather)
 

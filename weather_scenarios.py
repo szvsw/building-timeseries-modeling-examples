@@ -7,16 +7,9 @@ other = Weather.from_epw("weather/chicago-2017.epw")
 model = Surrogate.load("models/recurrent-quarter.pt")
 
 sampler = Sampler.load("data/resstock.pt.gz")
-population = sampler.condition(
-    {
-        "County": "IL, Cook County",
-        "HVAC Cooling Type": "Central AC",
-        "Electric Vehicle Ownership": "No",
-        "Has PV": "No",
-    }
-)
+population = sampler.condition({"County": "IL, Cook County", "HVAC Cooling Type": "Central AC"})
 homes = population.sample(4, seed=42)
-installed = homes.prepare(reference, hvac_outages="ignore_undated")
+installed = homes.prepare(reference)
 schedules = installed.schedules(seed=43)
 
 resized = installed.resize_hvac(weather=other)

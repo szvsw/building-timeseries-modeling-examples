@@ -1,5 +1,5 @@
-building_id,County,Vintage,Heating Fuel,Electric Vehicle Ownership,Has PV
-101,"IL, Cook County",1980s,Natural Gas,No,No
-102,"IL, Cook County",,Electricity,No,No
-103,"IL, Cook County",1960s,,No,No
-104,"IL, Cook County",,,No,No
+building_id,County,Vintage,Heating Fuel
+101,"IL, Cook County",1980s,Natural Gas
+102,"IL, Cook County",,Electricity
+103,"IL, Cook County",1960s,
+104,"IL, Cook County",,

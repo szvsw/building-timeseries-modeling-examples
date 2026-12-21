@@ -19,11 +19,9 @@ sampler = Sampler.load("data/resstock.pt.gz")
 weather = Weather.from_epw("weather/chicago-2019.epw")
 model = Surrogate.load("models/feedforward.pt")
 
-population = sampler.condition(
-    {"County": "IL, Cook County", "Electric Vehicle Ownership": "No", "Has PV": "No"}
-)
+population = sampler.condition({"County": "IL, Cook County"})
 homes = population.sample(4, seed=42)
-buildings = homes.prepare(weather, hvac_outages="ignore_undated")
+buildings = homes.prepare(weather)
 schedules = buildings.schedules(seed=43)
 
 year = model.predict(buildings, schedules, weather)
@@ -45,7 +43,9 @@ Each row of `year.electricity_kw` is one home. Each column is one hour. Summing 
 | [weather_scenarios.py](weather_scenarios.py) | Compare operating weather, explicit resizing and a 25% cooling capacity increase on the same households. |
 | [aggregation.py](aggregation.py) | Compare a coincident peak with the sum of individual peaks. |
 
-Run any script from this directory with `uv run --locked python <script>.py`. Use `buildings.to_frame()` to inspect prepared inputs and `predictions.to_frame()` for a pandas table. The example records represent dwellings, including individual apartments. They carry no census weights.
+Run any script from this directory with `uv run --locked python <script>.py`. Use `buildings.to_frame()` to inspect prepared inputs and `predictions.to_frame()` for a pandas table. For repeated draws from the same observations, use `stock = sampler.condition(observations).compile()` to keep the conditional distributions in memory. A single call to `stock.sample(trials=256, seed=42)` already shares each distribution across all trials without requiring this step.
+
+The example records represent dwellings, including individual apartments. They carry no census weights.
 
 ## Choose a predictor
 
@@ -61,11 +61,11 @@ All four use 24 hours of forcing history with separate input encoders and output
 ## What the examples assume
 
 - Weather follows the model's fixed 2018 local-standard calendar. The EPW filename identifies the weather year. Midnight labels the first hour. Only household schedules and controls apply the ResStock daylight-saving convention. Pair your own EPW with homes at the corresponding site.
-- The paper excludes homes with EVs or PV. Some sampled HVAC outages have durations without dates. The examples explicitly assume availability for those undated periods. Other outages and absent equipment are preserved.
+- The sampler applies the paper's no-EV and no-PV conditions automatically. If a partial heating or cooling outage has no dates, preparation assumes normal availability. Dated outages, year-round outages and absent equipment still apply.
 - The four inventory records are illustrative. The specified house is a seeded ResStock draw for a detached Cook County home with gas heat and central AC. Its equipment was sized using the 2019 weather. The two weather files illustrate different historical years at one site.
 
 ## Sources
 
-The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/5237c4d71a5c47af324798c7108baae26cb23e4d/docs/hourly-inference.md) covers inputs, tensor dimensions and the complete predictor collection. The Python dependency pins that source revision. For standalone use, uv installs the matching wheel from `vendor/`. The library contains the schedule distributions and county clock lookup.
+The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/25b7222c8671b2360c6d90cb8600c2916aebafa7/docs/hourly-inference.md) covers inputs, tensor dimensions and the complete predictor collection. The Python dependency pins that source revision. For standalone use, uv installs the matching wheel from `vendor/`. The library contains the schedule distributions and county clock lookup.
 
 The sampler derives from [ResStock 2025 Release 1](https://github.com/NatLabRockies/resstock/tree/dfb702d505b9826ce4f0061073464c42ce9bbc5a). See the [ResStock notice](data/RESSTOCK_LICENSE.md). Weather files from the explainable-calibration example adapt [NASA Langley Research Center POWER](https://power.larc.nasa.gov/) Hourly v2.10.5, accessed December 18, 2026, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They combine MERRA-2 and CERES data near O'Hare with corrected EPW calendar and minute fields and dew point capped at dry bulb. The [MIT license](LICENSE) covers the original example code.
