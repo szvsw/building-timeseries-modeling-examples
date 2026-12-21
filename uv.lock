@@ -75,7 +75,7 @@ dependencies = [
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or sys_platform == 'win32'" },
 ]
 wheels = [
-    { filename = "building_timeseries_modeling-0.1.0-py3-none-any.whl", hash = "sha256:1e063e0aa619c46b9becb4aaf99125fa300e935eafb44cf0cbd4358b557e64ef" },
+    { filename = "building_timeseries_modeling-0.1.0-py3-none-any.whl", hash = "sha256:5af460fbb1858db80a0785776f075a68bb4e8365b2992691a861ecc623c8d20a" },
 ]
 
 [package.optional-dependencies]
