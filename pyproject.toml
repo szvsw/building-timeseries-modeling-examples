@@ -4,14 +4,12 @@ version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
-    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@31eae6f2acc7c96cdcd42405e920756bc4f69032",
+    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@8a5add9e92854e9d9553b889c86b8c9d4bd2dc0d",
     "pandas>=2.3,<3",
     "torch>=2.15,<2.16",
 ]
 
 [tool.uv.sources]
-# The wheel is built from the revision above, so uv can run without a private checkout.
-building-timeseries-modeling = { path = "vendor/building_timeseries_modeling-0.1.0-py3-none-any.whl" }
 torch = { index = "pytorch-cpu", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" }
 
 [[tool.uv.index]]

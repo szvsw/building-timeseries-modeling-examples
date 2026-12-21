@@ -2,13 +2,15 @@
 
 Draw homes from ResStock, generate household schedules and predict a year of hourly energy use and indoor temperature. The example includes four pretrained PyTorch models, the national sampler and two Chicago weather files.
 
-Install [uv](https://docs.astral.sh/uv/), open this directory and run the first example.
+Install Git and [uv](https://docs.astral.sh/uv/), then run the first example.
 
 ```sh
+git clone https://github.com/szvsw/building-timeseries-modeling-examples.git
+cd building-timeseries-modeling-examples
 uv run --locked python prediction.py
 ```
 
-The first run installs Python 3.13 and the dependencies, unpacks the sampler and compiles schedule generation kernels. Subsequent runs can work offline. The locked environment uses CPU PyTorch on Windows and Linux x86-64. No cloud credentials, simulation software or training data are needed.
+The first run installs Python 3.13, fetches the pinned [modeling library](https://github.com/szvsw/building-timeseries-modeling) and its dependencies, unpacks the sampler and compiles schedule generation kernels. Subsequent runs can work offline. The locked environment uses CPU PyTorch on Windows and Linux x86-64. No cloud credentials, simulation software or training data are needed.
 
 ## Predict a year
 
@@ -68,6 +70,6 @@ All four use 24 hours of forcing history with separate input encoders and output
 
 ## Sources
 
-The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/31eae6f2acc7c96cdcd42405e920756bc4f69032/docs/hourly-inference.md) covers inputs, tensor dimensions and the complete predictor collection. The Python dependency pins that source revision. For standalone use, uv installs the matching wheel from `vendor/`. The library contains the schedule distributions and county clock lookup.
+The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/8a5add9e92854e9d9553b889c86b8c9d4bd2dc0d/docs/hourly-inference.md) describes the inputs, output dimensions and time conventions. The [paper training recipe](https://github.com/szvsw/building-timeseries-modeling/tree/8a5add9e92854e9d9553b889c86b8c9d4bd2dc0d/examples/paper_training) shows how to inspect all 24 architectures and initialize a new model using the normalization parameters from one of the checkpoints here.
 
 The sampler derives from [ResStock 2025 Release 1](https://github.com/NatLabRockies/resstock/tree/dfb702d505b9826ce4f0061073464c42ce9bbc5a). See the [ResStock notice](data/RESSTOCK_LICENSE.md). Weather files from the explainable-calibration example adapt [NASA Langley Research Center POWER](https://power.larc.nasa.gov/) Hourly v2.10.5, accessed December 18, 2026, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They combine MERRA-2 and CERES data near O'Hare with corrected EPW calendar and minute fields and dew point capped at dry bulb. The [MIT license](LICENSE) covers the original example code.
