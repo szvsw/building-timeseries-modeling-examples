@@ -49,6 +49,8 @@ Run any script from this directory with `uv run --locked python <script>.py`. Us
 
 The inventory can mix counties, PUMAs and missing fields. `stock.sample(trials=256, seed=42)` draws every home once per trial in the original order. To reuse the shared tables across calls, use `stock = sampler.condition(observations).compile()`.
 
+Each prediction uses one weather site. If your inventory spans several sites, group the sampled homes by site before calling `prepare` and `predict` with each site's EPW. The example uses Chicago weather. Preparation rejects homes with a different standard UTC offset.
+
 The example records represent dwellings, including individual apartments. They carry no census weights.
 
 ## Choose a predictor
@@ -62,14 +64,36 @@ The example records represent dwellings, including individual apartments. They c
 
 All four use 24 hours of forcing history with separate input encoders and output heads. Start with the full feedforward model for annual work. For a shorter period use, for example, `start="2018-07-01", end="2018-07-08"`. Recurrent models use 24 preceding hours for warmup. A short run can differ substantially from an annual slice. Pass `warmup_hours=None` to advance from January 1.
 
+## Run on an NVIDIA GPU
+
+The default command uses CPU PyTorch. On Windows or Linux x86-64 with a CUDA 13.2 compatible NVIDIA driver, run
+
+```sh
+uv run --locked --no-group cpu --group cuda python prediction.py
+```
+
+The first GPU run downloads the CUDA build of PyTorch. The script prints the prediction device. Look for `cuda:0` to confirm GPU execution. If PyTorch cannot access a GPU, this script falls back to `cpu`.
+
+To use the GPU in another prediction script, add `device="cuda"` to its `Surrogate.load(...)` call and use the same command with that script's filename. Building preparation and schedule generation stay on the CPU. Prediction tensors stay on the GPU until you move them to the CPU or call `to_frame()`.
+
 ## What the examples assume
 
 - Weather follows the model's fixed 2018 local-standard calendar. The EPW filename identifies the weather year. Midnight labels the first hour. Only household schedules and controls apply the ResStock daylight-saving convention. Pair your own EPW with homes at the corresponding site.
 - The sampler applies the paper's no-EV and no-PV conditions automatically. If a partial heating or cooling outage has no dates, preparation assumes normal availability. Dated outages, year-round outages and absent equipment still apply.
 - The four inventory records are illustrative. The specified house is a seeded ResStock draw for a detached Cook County home with gas heat and central AC. Its equipment was sized using the 2019 weather. The two weather files illustrate different historical years at one site.
 
-## Sources
+## Research and citation
 
-The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/8a5add9e92854e9d9553b889c86b8c9d4bd2dc0d/docs/hourly-inference.md) describes the inputs, output dimensions and time conventions. The [paper training recipe](https://github.com/szvsw/building-timeseries-modeling/tree/8a5add9e92854e9d9553b889c86b8c9d4bd2dc0d/examples/paper_training) shows how to inspect all 24 architectures and initialize a new model using the normalization parameters from one of the checkpoints here.
+The four pretrained models accompany the following manuscript.
 
-The sampler derives from [ResStock 2025 Release 1](https://github.com/NatLabRockies/resstock/tree/dfb702d505b9826ce4f0061073464c42ce9bbc5a). See the [ResStock notice](data/RESSTOCK_LICENSE.md). Weather files from the explainable-calibration example adapt [NASA Langley Research Center POWER](https://power.larc.nasa.gov/) Hourly v2.10.5, accessed December 18, 2026, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They combine MERRA-2 and CERES data near O'Hare with corrected EPW calendar and minute fields and dew point capped at dry bulb. The [MIT license](LICENSE) covers the original example code.
+Samuel Wolk and Christoph Reinhart. *Neural network surrogates for hourly energy use and indoor temperature across the U.S. housing stock under current and future climates.* Preprint forthcoming.
+
+## Sources and licenses
+
+The [MIT license](LICENSE) covers the original example code and all four pretrained model weights in [`models/`](models/). The sampler and weather files have separate terms below.
+
+The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/2c1233641ebf34e95f3fda9f39eb0b5963d453ec/docs/hourly-inference.md) describes the inputs, output dimensions and time conventions. The [paper training recipe](https://github.com/szvsw/building-timeseries-modeling/tree/2c1233641ebf34e95f3fda9f39eb0b5963d453ec/examples/paper_training) shows how to inspect all 24 architectures and initialize a new model using the normalization parameters from one of the checkpoints here.
+
+The sampler derives from [ResStock 2025 Release 1](https://github.com/NatLabRockies/resstock/tree/dfb702d505b9826ce4f0061073464c42ce9bbc5a). See the [ResStock notice](data/RESSTOCK_LICENSE.md).
+
+Weather files from the explainable-calibration example adapt [NASA Langley Research Center POWER](https://power.larc.nasa.gov/) Hourly v2.10.5, accessed December 18, 2026, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They combine MERRA-2 and CERES data near O'Hare with corrected EPW calendar and minute fields and dew point capped at dry bulb.

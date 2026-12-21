@@ -1,16 +1,31 @@
 [project]
-name = "hourly-building-surrogates-example"
+name = "building-timeseries-modeling-examples"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
-    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@8a5add9e92854e9d9553b889c86b8c9d4bd2dc0d",
+    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@2c1233641ebf34e95f3fda9f39eb0b5963d453ec",
     "pandas>=2.3,<3",
-    "torch>=2.15,<2.16",
 ]
 
+[dependency-groups]
+cpu = ["torch>=2.15,<2.16"]
+cuda = ["torch>=2.15,<2.16"]
+
+[tool.uv]
+default-groups = ["cpu"]
+conflicts = [[{ group = "cpu" }, { group = "cuda" }]]
+
 [tool.uv.sources]
-torch = { index = "pytorch-cpu", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" }
+torch = [
+    { group = "cpu", index = "pytorch-cpu", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" },
+    { group = "cuda", index = "pytorch-cu132", marker = "sys_platform == 'win32' or (sys_platform == 'linux' and platform_machine == 'x86_64')" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
