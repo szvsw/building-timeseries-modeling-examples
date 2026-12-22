@@ -1,4 +1,4 @@
-"""Predict a July week for several possible versions of the same four homes."""
+"""Predict a July week for several possible versions of the same homes."""
 
 import pandas as pd
 from building_timeseries_modeling import Sampler, Surrogate, Weather
@@ -7,9 +7,9 @@ sampler = Sampler.load("data/resstock.pt.gz")
 weather = Weather.from_epw("weather/chicago-2019.epw")
 model = Surrogate.load("models/feedforward.pt")
 
-# Blank cells are unknown. The ResStock option "None" is a real label.
+# Read options such as "2" and "None" as labels. Only blank cells are unknown.
 observations = pd.read_csv(
-    "data/buildings.csv", index_col="building_id", keep_default_na=False, na_values=[""]
+    "data/buildings.csv", index_col="building_id", dtype=str, keep_default_na=False, na_values=[""]
 )
 stock = sampler.condition(observations)
 homes = stock.sample(trials=10, seed=42)

@@ -38,7 +38,7 @@ Each row of `year.electricity_kw` is one home. Each column is one hour. Summing 
 | Script | What to change |
 | --- | --- |
 | [sampling.py](sampling.py) | Compare a national sample with homes matching known characteristics. |
-| [inventory.py](inventory.py) | Edit the four partially observed homes in [buildings.csv](data/buildings.csv). Draw a possible version of every home in each trial and calculate the stock peak. |
+| [inventory.py](inventory.py) | Edit the partially observed homes in [buildings.csv](data/buildings.csv). Draw a possible version of every home in each trial and calculate the stock peak. |
 | [priors.py](priors.py) | Replace appliance usage probabilities and inspect their effects on refrigerator use. |
 | [single_building.py](single_building.py) | Keep all physical facts fixed and try twelve alternative household schedules. |
 | [prediction.py](prediction.py) | Change the population, weather or model used for annual prediction. |
@@ -47,11 +47,15 @@ Each row of `year.electricity_kw` is one home. Each column is one hour. Summing 
 
 Run any script from this directory with `uv run --locked python <script>.py`. Use `buildings.to_frame()` to inspect prepared inputs and `predictions.to_frame()` for a pandas table.
 
+## Condition on a building inventory
+
+Each row in [buildings.csv](data/buildings.csv) describes one dwelling. The sampler holds filled cells fixed and draws the missing characteristics together in each trial. For home 104, only the county is known. For home 107, the front faces northwest and the finished floor area is 1,000–1,499 ft², so the sampler draws the building type and vintage given those observations and the county.
+
+Use ResStock option labels in the CSV. `Geometry Floor Area` describes the dwelling and `Geometry Stories` counts stories in the entire building. For example, home 109 is a 750–999 ft² apartment in a three-story building. A blank `Neighbors` cell means unknown, while `None` is an observed value.
+
 The inventory can mix counties, PUMAs and missing fields. `stock.sample(trials=256, seed=42)` draws every home once per trial in the original order. To reuse the shared tables across calls, use `stock = sampler.condition(observations).compile()`.
 
 Each prediction uses one weather site. If your inventory spans several sites, group the sampled homes by site before calling `prepare` and `predict` with each site's EPW. The example uses Chicago weather. Preparation rejects homes with a different standard UTC offset.
-
-The example records represent dwellings, including individual apartments. They carry no census weights.
 
 ## Choose a predictor
 
@@ -80,7 +84,7 @@ To use the GPU in another prediction script, add `device="cuda"` to its `Surroga
 
 - Weather follows the model's fixed 2018 local-standard calendar. The EPW filename identifies the weather year. Midnight labels the first hour. Only household schedules and controls apply the ResStock daylight-saving convention. Pair your own EPW with homes at the corresponding site.
 - The sampler applies the paper's no-EV and no-PV conditions automatically. If a partial heating or cooling outage has no dates, preparation assumes normal availability. Dated outages, year-round outages and absent equipment still apply.
-- The four inventory records are illustrative. The specified house is a seeded ResStock draw for a detached Cook County home with gas heat and central AC. Its equipment was sized using the 2019 weather. The two weather files illustrate different historical years at one site.
+- The inventory records are illustrative and carry no census weights. The specified house is a seeded ResStock draw for a detached Cook County home with gas heat and central AC. Its equipment was sized using the 2019 weather. The two weather files illustrate different historical years at one site.
 
 ## Research and citation
 
