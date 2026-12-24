@@ -1,11 +1,13 @@
 """Predict a July week for several possible versions of the same homes."""
 
 import pandas as pd
+import torch
 from building_timeseries_modeling import Sampler, Surrogate, Weather
 
 sampler = Sampler.load("data/resstock.pt.gz")
 weather = Weather.from_epw("weather/chicago-2019.epw")
-model = Surrogate.load("models/feedforward.pt")
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = Surrogate.load("models/feedforward.pt", device=device)
 
 # Read options such as "2" and "None" as labels. Only blank cells are unknown.
 observations = pd.read_csv(

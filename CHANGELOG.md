@@ -5,8 +5,19 @@ Release numbers use the [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- [A GIS example](gis.py) with 92 Cambridge homes, partially observed
+  assessor records and local weather. It predicts a full year, then maps
+  each home's contribution to coincident demand during July 1–7. It also
+  compares annual energy use intensity at dwelling and urban scales. The
+  optional `gis` dependency group installs GeoPandas and Matplotlib.
+
 ### Changed
 
+- Updated the [modeling library](https://github.com/szvsw/building-timeseries-modeling/commit/3d2419c46c4b6142d2fd7cdcfbff7035fe27ab76)
+  for faster batched prediction on CPU and CUDA. All prediction scripts now
+  use an available GPU when run with the CUDA dependency group.
 - Expanded [the example inventory](data/buildings.csv) from four to ten
   dwellings. Rows can now include building type, finished floor area range,
   story count, orientation, and neighboring buildings alongside county,

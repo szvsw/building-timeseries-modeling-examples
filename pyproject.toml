@@ -4,13 +4,14 @@ version = "0.1.0"
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
-    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@2c1233641ebf34e95f3fda9f39eb0b5963d453ec",
+    "building-timeseries-modeling[schedules] @ git+https://github.com/szvsw/building-timeseries-modeling.git@3d2419c46c4b6142d2fd7cdcfbff7035fe27ab76",
     "pandas>=2.3,<3",
 ]
 
 [dependency-groups]
 cpu = ["torch>=2.15,<2.16"]
 cuda = ["torch>=2.15,<2.16"]
+gis = ["geopandas>=1.0,<2", "matplotlib>=3.9,<4"]
 
 [tool.uv]
 default-groups = ["cpu"]

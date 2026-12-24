@@ -1,6 +1,6 @@
 # Hourly building surrogates
 
-Draw homes from ResStock, generate household schedules and predict a year of hourly energy use and indoor temperature. The example includes four pretrained PyTorch models, the national sampler and two Chicago weather files.
+Draw homes from ResStock, generate household schedules and predict a year of hourly energy use and indoor temperature. The examples include four pretrained PyTorch models, the national sampler and weather for Chicago and Cambridge, Massachusetts.
 
 Install Git and [uv](https://docs.astral.sh/uv/), then run the first example.
 
@@ -39,13 +39,14 @@ Each row of `year.electricity_kw` is one home. Each column is one hour. Summing 
 | --- | --- |
 | [sampling.py](sampling.py) | Compare a national sample with homes matching known characteristics. |
 | [inventory.py](inventory.py) | Edit the partially observed homes in [buildings.csv](data/buildings.csv). Draw a possible version of every home in each trial and calculate the stock peak. |
+| [gis.py](gis.py) | [Map each home's contribution](#map-contributions-to-peak-demand) to peak demand using Cambridge footprints and assessor records. Requires `--group gis`. |
 | [priors.py](priors.py) | Replace appliance usage probabilities and inspect their effects on refrigerator use. |
 | [single_building.py](single_building.py) | Keep all physical facts fixed and try twelve alternative household schedules. |
 | [prediction.py](prediction.py) | Change the population, weather or model used for annual prediction. |
 | [weather_scenarios.py](weather_scenarios.py) | Compare operating weather, explicit resizing and a 25% cooling capacity increase on the same households. |
 | [aggregation.py](aggregation.py) | Compare a coincident peak with the sum of individual peaks. |
 
-Run any script from this directory with `uv run --locked python <script>.py`. Use `buildings.to_frame()` to inspect prepared inputs and `predictions.to_frame()` for a pandas table.
+Run scripts from this directory with `uv run --locked python <script>.py`. For the GIS example, use the command below. Use `buildings.to_frame()` to inspect prepared inputs and `predictions.to_frame()` for a pandas table.
 
 ## Condition on a building inventory
 
@@ -56,6 +57,25 @@ Use ResStock option labels in the CSV. `Geometry Floor Area` describes the dwell
 The inventory can mix counties, PUMAs and missing fields. `stock.sample(trials=256, seed=42)` draws every home once per trial in the original order. To reuse the shared tables across calls, use `stock = sampler.condition(observations).compile()`.
 
 Each prediction uses one weather site. If your inventory spans several sites, group the sampled homes by site before calling `prepare` and `predict` with each site's EPW. The example uses Chicago weather. Preparation rejects homes with a different standard UTC offset.
+
+## Map contributions to peak demand
+
+Which homes draw the most electricity when the group peaks during the first week of July?
+
+```sh
+uv run --locked --group gis python gis.py
+```
+
+[gis.py](gis.py) reads [92 Cambridge footprints](data/cambridge.geojson), each matched to one detached home. The assessor fields are deliberately incomplete. Home `108-12` has 1,500 ft² of living area and gas heat, so it keeps the `1500-1999` area category and `Natural Gas` in every trial. Its construction year is missing, so its vintage can vary. See the [source and conversion notes](data/cambridge.md) to inspect the draws.
+
+The script predicts all 8,760 hours for eight trials, then selects July 1–7 on the model calendar. Allow a few minutes on CPU. In each trial it sums the 92 homes' electricity demand by hour and finds the hour with the highest total. It reads every home's demand at **that trial's peak hour**. A home's own maximum may occur at another time.
+
+- `outputs/cambridge.png` shows hourly demand and the cumulative distribution of weekly peaks across trials. The bottom row compares annual energy use intensity (EUI) for all 736 dwelling draws with the eight urban EUI values, one per trial.
+- `outputs/cambridge.geojson` attaches the mean contribution in kW (`at_peak_kw`) to each original footprint by `building_id`. Summing this field gives the mean of the eight group peaks.
+
+Annual site energy sums electricity, natural gas, propane and fuel oil. Adding delivered heating and cooling would double-count energy. Each dwelling's EUI is its annual site energy divided by its modeled floor area in m² for that draw. For urban EUI, the script sums annual site energy across all 92 homes in a trial and divides by the sum of their floor areas in that same trial.
+
+These are modeled scenarios for a selected group of homes. The example uses one weather year and a small number of draws to illustrate the calculation. It does not estimate measured household loads or the peak of the whole neighborhood.
 
 ## Choose a predictor
 
@@ -76,15 +96,21 @@ The default command uses CPU PyTorch. On Windows or Linux x86-64 with a CUDA 13.
 uv run --locked --no-group cpu --group cuda python prediction.py
 ```
 
-The first GPU run downloads the CUDA build of PyTorch. The script prints the prediction device. Look for `cuda:0` to confirm GPU execution. If PyTorch cannot access a GPU, this script falls back to `cpu`.
+The first GPU run downloads the CUDA build of PyTorch. Each prediction script uses CUDA when PyTorch can access it and falls back to CPU otherwise. Look for `cuda:0` in the output of `prediction.py` to confirm GPU execution. Substitute another script's filename to run it on the same device.
 
-To use the GPU in another prediction script, add `device="cuda"` to its `Surrogate.load(...)` call and use the same command with that script's filename. Building preparation and schedule generation stay on the CPU. Prediction tensors stay on the GPU until you move them to the CPU or call `to_frame()`.
+For the Cambridge example, include the GIS dependencies as well.
+
+```sh
+uv run --locked --no-group cpu --group cuda --group gis python gis.py
+```
+
+Building preparation and schedule generation stay on the CPU. The library chooses the prediction batch size for the model's device. Prediction tensors stay on the GPU until you move them to the CPU or call `to_frame()`.
 
 ## What the examples assume
 
 - Weather follows the model's fixed 2018 local-standard calendar. The EPW filename identifies the weather year. Midnight labels the first hour. Only household schedules and controls apply the ResStock daylight-saving convention. Pair your own EPW with homes at the corresponding site.
 - The sampler applies the paper's no-EV and no-PV conditions automatically. If a partial heating or cooling outage has no dates, preparation assumes normal availability. Dated outages, year-round outages and absent equipment still apply.
-- The inventory records are illustrative and carry no census weights. The specified house is a seeded ResStock draw for a detached Cook County home with gas heat and central AC. Its equipment was sized using the 2019 weather. The two weather files illustrate different historical years at one site.
+- Both inventories carry no census weights. The Cook County CSV is illustrative. The specified house is a seeded ResStock draw for a detached Cook County home with gas heat and central AC. Its equipment was sized using the 2019 Chicago weather. The two Chicago files illustrate different historical years at one site.
 
 ## Research and citation
 
@@ -94,10 +120,12 @@ Samuel Wolk and Christoph Reinhart. *Neural network surrogates for hourly energy
 
 ## Sources and licenses
 
-The [MIT license](LICENSE) covers the original example code and all four pretrained model weights in [`models/`](models/). The sampler and weather files have separate terms below.
+The [MIT license](LICENSE) covers the original example code and all four pretrained model weights in [`models/`](models/). The sampler, GIS data and weather files have separate terms below.
 
-The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/2c1233641ebf34e95f3fda9f39eb0b5963d453ec/docs/hourly-inference.md) describes the inputs, output dimensions and time conventions. The [paper training recipe](https://github.com/szvsw/building-timeseries-modeling/tree/2c1233641ebf34e95f3fda9f39eb0b5963d453ec/examples/paper_training) shows how to inspect all 24 architectures and initialize a new model using the normalization parameters from one of the checkpoints here.
+The [library guide](https://github.com/szvsw/building-timeseries-modeling/blob/3d2419c46c4b6142d2fd7cdcfbff7035fe27ab76/docs/hourly-inference.md) describes the inputs, output dimensions and time conventions. The [paper training recipe](https://github.com/szvsw/building-timeseries-modeling/tree/3d2419c46c4b6142d2fd7cdcfbff7035fe27ab76/examples/paper_training) shows how to inspect all 24 architectures and initialize a new model using the normalization parameters from one of the checkpoints here.
 
 The sampler derives from [ResStock 2025 Release 1](https://github.com/NatLabRockies/resstock/tree/dfb702d505b9826ce4f0061073464c42ce9bbc5a). See the [ResStock notice](data/RESSTOCK_LICENSE.md).
 
-Weather files from the explainable-calibration example adapt [NASA Langley Research Center POWER](https://power.larc.nasa.gov/) Hourly v2.10.5, accessed December 18, 2026, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They combine MERRA-2 and CERES data near O'Hare with corrected EPW calendar and minute fields and dew point capped at dry bulb.
+The Chicago weather files from the explainable-calibration example adapt [NASA Langley Research Center POWER](https://power.larc.nasa.gov/) Hourly v2.10.5, accessed December 18, 2026, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They combine MERRA-2 and CERES data near O'Hare with corrected EPW calendar and minute fields and dew point capped at dry bulb.
+
+The [Cambridge source notes](data/cambridge.md) credit the City of Cambridge for the building and property records and NASA POWER for the 2019 weather file. They describe the selection, edits and applicable terms.

@@ -1,10 +1,12 @@
 """Compare two weather years with fixed, resized and enlarged cooling systems."""
 
+import torch
 from building_timeseries_modeling import Sampler, Surrogate, Weather
 
 reference = Weather.from_epw("weather/chicago-2019.epw")
 other = Weather.from_epw("weather/chicago-2017.epw")
-model = Surrogate.load("models/recurrent-quarter.pt")
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = Surrogate.load("models/recurrent-quarter.pt", device=device)
 
 sampler = Sampler.load("data/resstock.pt.gz")
 population = sampler.condition({"County": "IL, Cook County", "HVAC Cooling Type": "Central AC"})
