@@ -1,10 +1,12 @@
 """Hold the building fixed and vary household schedules."""
 
 import pandas as pd
+import torch
 from building_timeseries_modeling import Buildings, Surrogate, Weather
 
 weather = Weather.from_epw("weather/chicago-2019.epw")
-model = Surrogate.load("models/recurrent.pt")
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = Surrogate.load("models/recurrent.pt", device=device)
 facts = pd.read_parquet("data/house.parquet")
 house = Buildings.from_frame(facts, weather=weather)
 

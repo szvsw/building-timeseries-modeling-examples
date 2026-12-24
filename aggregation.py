@@ -1,10 +1,12 @@
 """Compare coincident and individual electricity peaks over one week."""
 
+import torch
 from building_timeseries_modeling import Sampler, Surrogate, Weather
 
 sampler = Sampler.load("data/resstock.pt.gz")
 weather = Weather.from_epw("weather/chicago-2019.epw")
-model = Surrogate.load("models/feedforward-quarter.pt")
+device = "cuda" if torch.cuda.is_available() else "cpu"
+model = Surrogate.load("models/feedforward-quarter.pt", device=device)
 
 population = sampler.condition({"County": "IL, Cook County"})
 homes = population.sample(32, seed=42)
