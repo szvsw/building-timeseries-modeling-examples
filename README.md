@@ -59,14 +59,18 @@ Each prediction uses one weather site. If your inventory spans several sites, gr
 
 ## Choose a predictor
 
-| File | Network | Size |
-| --- | --- | --- |
-| [feedforward.pt](models/feedforward.pt) | Feedforward | Full |
-| [feedforward-quarter.pt](models/feedforward-quarter.pt) | Feedforward | Quarter |
-| [recurrent.pt](models/recurrent.pt) | GRU | Full |
-| [recurrent-quarter.pt](models/recurrent-quarter.pt) | GRU | Quarter |
+These four files match the epoch-300 predictors in the `hourly-models-v1` collection. They are bundled here so you can run the examples without downloading the collection. Use the model IDs below to match each file to its entry in the 24-model comparison.
+
+| File | Model ID | Network | Size |
+| --- | --- | --- | --- |
+| [feedforward.pt](models/feedforward.pt) | `FF-EH-24-L` | Feedforward | Full |
+| [feedforward-quarter.pt](models/feedforward-quarter.pt) | `FF-EH-24-S` | Feedforward | Quarter |
+| [recurrent.pt](models/recurrent.pt) | `GRU-EH-24-L` | GRU | Full |
+| [recurrent-quarter.pt](models/recurrent-quarter.pt) | `GRU-EH-24-S` | GRU | Quarter |
 
 All four use 24 hours of forcing history with separate input encoders and output heads. Start with the full feedforward model for annual work. For a shorter period use, for example, `start="2018-07-01", end="2018-07-08"`. Recurrent models use 24 preceding hours for warmup. A short run can differ substantially from an annual slice. Pass `warmup_hours=None` to advance from January 1.
+
+For the national full-year comparison, the main GRU runs reset recurrent state every 25 hours. The full-size GRU also runs continuously and with 101-hour resets. The warmup option in these examples controls the history before a request and does not schedule periodic resets.
 
 ## Run on an NVIDIA GPU
 

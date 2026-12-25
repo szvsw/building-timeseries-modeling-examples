@@ -14,6 +14,9 @@ Release numbers use the [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - [The inventory script](inventory.py) reads ResStock options as text so
   story counts such as `2` and the label `None` remain observations.
   Only blank cells indicate unknown characteristics.
+- Replaced all four [pretrained predictors](README.md#choose-a-predictor)
+  with the revised epoch-300 weights and their fitted normalization parameters.
+  The filenames are unchanged. For the original weights, use the v0.1.0 tag.
 
 ## [0.1.0] - 2026-12-21
 
